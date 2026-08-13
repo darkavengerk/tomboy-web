@@ -153,6 +153,23 @@ export async function setImageStorageToken(value: string): Promise<void> {
 	await setSetting(IMAGE_STORAGE_TOKEN, value);
 }
 
+// ── hi-onion 모임 등록 설정 ──────────────────────────────────────────
+//
+// 일정 노트 "모임 등록" 버튼이 호출하는 hi-onion API의 base URL
+// (예: https://hi-onion.vercel.app). 비어 있으면 기능 비활성.
+// 계약: hi-onion docs/design/tomboy-api-contract.md
+
+const MEETING_API_BASE = 'meetingApiBase';
+
+export async function getMeetingApiBase(): Promise<string> {
+	const v = await getSetting<string>(MEETING_API_BASE);
+	return typeof v === 'string' ? v.trim().replace(/\/+$/, '') : '';
+}
+
+export async function setMeetingApiBase(value: string): Promise<void> {
+	await setSetting(MEETING_API_BASE, value.trim());
+}
+
 // ── Image cache settings ──────────────────────────────────────────────
 
 const KEY_IMAGE_CACHE_TOTAL_BYTES = 'imageCacheTotalBytes';

@@ -88,6 +88,8 @@
 		getTerminalBellEnabled,
 		setTerminalBellEnabled,
 		getImageStorageToken,
+		getMeetingApiBase,
+		setMeetingApiBase,
 		setImageStorageToken,
 		getDeviceName,
 		setDeviceName
@@ -241,6 +243,17 @@
 	// ── 이미지 서버 토큰 ──────────────────────────────────────────────
 	let imageStorageToken = $state('');
 	let imageStorageTokenSaved = $state(false);
+
+	// ── 모임 등록 (hi-onion) API base ────────────────────────────────
+	let meetingApiBase = $state('');
+	let meetingApiBaseSaved = $state(false);
+
+	async function saveMeetingApiBase(): Promise<void> {
+		await setMeetingApiBase(meetingApiBase);
+		meetingApiBase = await getMeetingApiBase();
+		meetingApiBaseSaved = true;
+		setTimeout(() => (meetingApiBaseSaved = false), 1500);
+	}
 
 	// ── 기기 이름 ──────────────────────────────────────────────────────
 	let deviceName = $state('');
@@ -781,6 +794,7 @@ set-hook -g client-attached 'run-shell "printf \\"\\\\ePtmux;\\\\e\\\\e]133;W;#{
 		void loadTerminalHistorySettings();
 		void loadHueState();
 		void getImageStorageToken().then((v) => (imageStorageToken = v));
+		void getMeetingApiBase().then((v) => (meetingApiBase = v));
 		void getDeviceName().then((v) => (deviceName = v));
 		void getClaudeDefaultSystem().then((v) => (claudeDefSystem = v));
 		void getClaudeDefaultModel().then((v) => (claudeDefModel = v));
@@ -1646,6 +1660,26 @@ set-hook -g client-attached 'run-shell "printf \\"\\\\ePtmux;\\\\e\\\\e]133;W;#{
 			</section>
 
 			<section class="section">
+				<h2>모임 등록 (hi-onion)</h2>
+				<p class="info-text">
+					일정 노트에서 <code>[모임명]</code>이 붙은 일정 라인을 hi-onion 모임으로
+					등록할 때 호출할 서버 주소입니다. 비워두면 기능이 꺼집니다.
+				</p>
+				<div class="path-row">
+					<input
+						class="path-input"
+						type="url"
+						bind:value={meetingApiBase}
+						placeholder="https://hi-onion.example.vercel.app"
+						onkeydown={(e) => e.key === 'Enter' && saveMeetingApiBase()}
+					/>
+					<button class="btn-save" onclick={saveMeetingApiBase}>
+						{meetingApiBaseSaved ? '저장됨' : '저장'}
+					</button>
+				</div>
+			</section>
+
+			<section class="section">
 				<h2>푸시 알림</h2>
 				<p class="info-text small">상태: <code>{notifyDiagText}</code></p>
 				{#if pushSubDiag}
@@ -1891,6 +1925,30 @@ bridge: wss://b/ws</pre>
 						<li>반복 마커는 위치로 구분 — <code>25*(수)</code>처럼 <strong>일 번호 옆 *</strong>는
 							월간, <code>15(수*)</code>처럼 <strong>요일 뒤 *</strong>는 주간(<code>*</code> 개수 = 주).</li>
 						<li>보내기·스킵 모두 한 번의 <kbd>Ctrl</kbd>+<kbd>Z</kbd>로 되돌릴 수 있습니다.</li>
+					</ul>
+				</details>
+
+				<details class="guide-card">
+					<summary>일정 노트 — 모임 등록 (hi-onion)</summary>
+					<p class="info-text">
+						일정 라인에 <code>[모임명]</code> 꺾쇠괄호가 있으면 <kbd>Ctrl</kbd>(모바일은 툴바의
+						<code>Ctrl</code> 고정)을 눌렀을 때 <strong>모임 등록</strong> 버튼이 나타납니다.
+						누르면 파싱된 정보가 채워진 폼이 뜨고, 확인하면 hi-onion에 모임이 만들어집니다.
+					</p>
+					<pre class="snippet">8월
+&nbsp; - 16(토) [독서] 독서모임 7시 반 어니언카페</pre>
+					<ul class="guide-list">
+						<li><code>[독서]</code>는 hi-onion 그룹 이름과 <strong>정확 일치</strong>로 매칭됩니다.
+							못 찾으면 폼에서 직접 선택하세요.</li>
+						<li>시간·장소는 라인에서 추정해 채워지고, 폼에서 고칠 수 있습니다. 시간이 없으면
+							폼에서 직접 입력해야 합니다.</li>
+						<li>등록 성공 시 라인 끝에 <code>v</code> 표식이 붙고 버튼이
+							<strong>등록됨</strong>으로 바뀌어 중복 등록을 막습니다. 표식은 일정 라벨의
+							일부가 되므로 푸시 알림 본문에도 <code>v</code>가 보일 수 있습니다.</li>
+						<li>등록은 일회성 — 이후 라인을 고쳐도 hi-onion 모임은 바뀌지 않습니다.</li>
+						<li>서버 주소는 <button class="link-btn" type="button"
+							onclick={() => (activeTab = 'notify')}>알림 탭</button>의
+							“모임 등록 (hi-onion)”에서 설정합니다.</li>
 					</ul>
 				</details>
 
