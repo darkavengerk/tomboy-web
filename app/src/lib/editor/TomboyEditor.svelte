@@ -68,6 +68,13 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 		createAutoWeekdayPlugin,
 		autoWeekdayPluginKey,
 	} from "./autoWeekday/autoWeekdayPlugin.js";
+	import {
+		createMeetingRegisterPlugin,
+		meetingRegisterPluginKey,
+		markLineRegistered,
+		type MeetingRegisterInfo,
+	} from "./meetingRegister/meetingRegisterPlugin.js";
+	import MeetingRegisterModal from "./meetingRegister/MeetingRegisterModal.svelte";
 	import { createChatNotePlugin } from "./chatNote/chatNotePlugin.js";
 	import { CLAUDE_HEADER_DEFAULTS } from "$lib/chatNote/defaults.js";
 	import {
@@ -370,6 +377,8 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 	// the shared modKeys state so the mobile "Ctrl 고정" toggle and the
 	// physical Ctrl/Cmd key both light up the same per-item actions.
 	const ctrlHeld = $derived(modKeys.ctrl);
+	// 모임 등록 모달 — 플러그인 버튼 클릭 시 프리필과 함께 열린다.
+	let meetingInfo = $state<MeetingRegisterInfo | null>(null);
 
 	// Track the last content/guid we pushed into the editor. The $effect
 	// below only swaps the editor's doc when the parent actually navigates
@@ -681,6 +690,18 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 									const ed = editor;
 									if (!ed) return;
 									skipListItem(ed, liPos, liNode);
+								},
+							}),
+						];
+					},
+				}),
+				Extension.create({
+					name: "tomboyMeetingRegister",
+					addProseMirrorPlugins() {
+						return [
+							createMeetingRegisterPlugin({
+								onRegister: (info) => {
+									meetingInfo = info;
 								},
 							}),
 						];
@@ -1486,6 +1507,30 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 		);
 	});
 
+	// 모임 등록 버튼 게이트 — 일정 노트에서 Ctrl(모바일 Ctrl-lock 포함)을 눌렀을
+	// 때만. 보내기 게이트와 같은 meta-토글 패턴.
+	$effect(() => {
+		const active = isScheduleNote && ctrlHeld;
+		const ed = editor;
+		if (!ed || ed.isDestroyed) return;
+		const current = meetingRegisterPluginKey.getState(ed.state);
+		if (current?.active === active) return;
+		ed.view.dispatch(
+			ed.state.tr.setMeta(meetingRegisterPluginKey, { active }),
+		);
+	});
+
+	function handleMeetingSuccess(): void {
+		const info = meetingInfo;
+		meetingInfo = null;
+		const ed = editor;
+		if (ed && info) {
+			// pos는 모달이 떠 있는 동안 밀릴 수 있어 라인 원문으로 재탐색.
+			markLineRegistered(ed.view, info.rawText);
+		}
+		pushToast("모임을 등록했어요.");
+	}
+
 	// Sync slip-note arrow props to the extension storage and force the
 	// decorations plugin to recompute. Dispatching a no-op transaction is
 	// the cheapest way to re-run `props.decorations` without mutating the
@@ -1779,6 +1824,14 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 		version={eqVersion}
 	/>
 </div>
+
+{#if meetingInfo}
+	<MeetingRegisterModal
+		info={meetingInfo}
+		onsuccess={handleMeetingSuccess}
+		onclose={() => (meetingInfo = null)}
+	/>
+{/if}
 
 {#if ctxMenu && editor}
 	<EditorContextMenu
@@ -2467,6 +2520,51 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 	}
 	.tomboy-editor :global(.tomboy-skip-li-btn:hover) {
 		background: #555753;
+	}
+
+	/* 모임 등록 버튼 — 보내기 버튼과 같은 배치/게이팅 패턴. Ctrl 게이트가 켜지면
+	   (.tomboy-meeting-active) 호버된 행에서만 표시, 터치 기기는 전 행 표시. */
+	.tomboy-editor :global(.tomboy-meeting-actions) {
+		position: absolute;
+		right: 0;
+		top: 0;
+		display: none;
+		gap: 4px;
+	}
+	.tomboy-editor :global(.tomboy-meeting-active li:hover > .tomboy-meeting-actions) {
+		display: flex;
+	}
+	.tomboy-editor :global(.tomboy-meeting-active li:has(li:hover) > .tomboy-meeting-actions) {
+		display: none;
+	}
+	@media (hover: none) {
+		.tomboy-editor :global(.tomboy-meeting-active li > .tomboy-meeting-actions) {
+			display: flex;
+		}
+	}
+	.tomboy-editor :global(.tomboy-meeting-register-btn) {
+		padding: 2px 8px;
+		font-size: 0.75rem;
+		line-height: 1.3;
+		color: #fff;
+		border: none;
+		border-radius: 3px;
+		cursor: pointer;
+		user-select: none;
+		background: #4e9a06;
+	}
+	.tomboy-editor :global(.tomboy-meeting-register-btn:hover) {
+		background: #73d216;
+	}
+	/* 등록됨 — 클릭 불가 칩. 표식(v)이 있는 라인의 중복 등록 방지 상태 표시. */
+	.tomboy-editor :global(.tomboy-meeting-done-chip) {
+		padding: 2px 8px;
+		font-size: 0.75rem;
+		line-height: 1.3;
+		color: #fff;
+		border-radius: 3px;
+		background: #888a85;
+		user-select: none;
 	}
 
 	/* 플레이리스트 모드 트랙 행 — 글머리표 대신 ♪/재생아이콘 + 곡 제목. 체크 모드에선
