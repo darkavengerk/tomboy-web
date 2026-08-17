@@ -1,13 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const TOKEN_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
-
 /**
  * Token format: `<issuedAtMs>.<hex hmac>`. The HMAC binds the issuance time
- * so we can verify integrity and enforce expiration server-side without
- * keeping any session state. Identical scheme to the previous cookie
- * implementation — only the transport changed (Bearer header / WS message
- * instead of Set-Cookie).
+ * so we can verify integrity without keeping any session state. Identical
+ * scheme to the previous cookie implementation — only the transport changed
+ * (Bearer header / WS message instead of Set-Cookie).
+ *
+ * Tokens do not expire: this is a single-user bridge and the 30-day max age
+ * only ever surfaced as a surprise `unauthorized` mid-session. The issuance
+ * time is still signed, so revocation stays possible by rotating
+ * BRIDGE_SECRET (which invalidates every outstanding token at once).
  */
 export function mintToken(secret: string, now = Date.now()): string {
 	const issuedAt = String(now);
@@ -27,7 +29,6 @@ export function verifyToken(secret: string, token: string | undefined, now = Dat
 
 	const issued = Number(issuedAt);
 	if (!Number.isFinite(issued) || issued <= 0) return false;
-	if (now - issued > TOKEN_MAX_AGE_SEC * 1000) return false;
 	return true;
 }
 
