@@ -2444,11 +2444,12 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 		padding-left: 1.5em;
 	}
 
-	/* "보내기" mode: bigger bullets so the user sees the mode is active,
-	   and room on the right for the floating button. */
+	/* "보내기" mode: bigger bullets so the user sees the mode is active.
+	   padding 예약 없음 — Ctrl 을 누르는 순간 본문이 좁아져 줄바꿈이 튀는
+	   리플로우를 막기 위해, 버튼은 행 위에 뜨는 오버레이(불투명 배경)로
+	   꼬리 텍스트를 덮는다 (모임 등록 버튼과 같은 방침). */
 	.tomboy-editor :global(.tomboy-send-active li) {
 		position: relative;
-		padding-right: 7.2em;
 		list-style: none;
 		border-radius: 3px;
 		transition: background-color 0.1s;
@@ -2474,8 +2475,7 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 	/* 보내기/스킵 버튼은 Ctrl 누른 상태에서 마우스가 올라간 한 행에서만 보인다.
 	   데코는 모든 li 에 렌더되지만 기본은 숨김 — 가장 깊이 호버된 li 에만 표시.
 	   (li:hover 는 조상 li 에도 걸리므로, 자식이 호버되면 부모는 자기 버튼을 감춘다 —
-	   위 틴트 규칙과 같은 패턴.) padding-right 는 모든 행에 유지해 호버 시 텍스트가
-	   밀리지 않게 한다. */
+	   위 틴트 규칙과 같은 패턴.) */
 	.tomboy-editor :global(.tomboy-send-li-actions) {
 		position: absolute;
 		right: 0;
@@ -2524,11 +2524,11 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 
 	/* 모임 등록 버튼 — 보내기 버튼과 같은 배치/게이팅 패턴. Ctrl 게이트가 켜지면
 	   (.tomboy-meeting-active) 호버된 행에서만 표시, 터치 기기는 전 행 표시.
-	   li 가 position:relative + padding-right 를 직접 가져야 한다 — send 게이트가
-	   꺼진 노트에서도 버튼이 행 기준으로 뜨고 본문을 덮지 않도록. */
+	   li 에 padding 예약은 하지 않는다 — 예약 폭만큼 본문이 좁아져 Ctrl 을
+	   누르는 순간 줄바꿈이 튀는 리플로우가 생기므로, 버튼은 행 위에 떠서
+	   (불투명 배경) 꼬리 텍스트를 덮는 float 오버레이로 동작한다. */
 	.tomboy-editor :global(.tomboy-meeting-active li) {
 		position: relative;
-		padding-right: 5.4em;
 	}
 	.tomboy-editor :global(.tomboy-meeting-actions) {
 		position: absolute;
@@ -2539,14 +2539,10 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 	}
 	/* 일정 노트에서 Ctrl은 보내기/스킵 게이트와 모임 게이트를 동시에 켠다.
 	   두 그룹 다 right:0 이면 정확히 포개지므로, 동시 활성일 때 모임 그룹을
-	   보내기/스킵 예약 폭(7.2em) 왼쪽으로 밀어 나란히 배치하고, li 의
-	   padding-right 를 두 그룹 폭만큼 넓혀 본문 텍스트를 덮지 않게 한다.
+	   보내기/스킵 예약 폭(7.2em) 왼쪽으로 밀어 나란히 배치한다.
 	   (두 게이트 클래스는 같은 에디터 루트에 붙으므로 복합 선택자로 판별.) */
 	.tomboy-editor :global(.tomboy-send-active .tomboy-meeting-actions) {
 		right: 7.4em;
-	}
-	.tomboy-editor :global(.tomboy-send-active.tomboy-meeting-active li) {
-		padding-right: 12.8em;
 	}
 	.tomboy-editor :global(.tomboy-meeting-active li:hover > .tomboy-meeting-actions) {
 		display: flex;
