@@ -2523,13 +2523,30 @@ import { MUSIC_CONTROL_GUID } from "$lib/music/musicControlNote.js";
 	}
 
 	/* 모임 등록 버튼 — 보내기 버튼과 같은 배치/게이팅 패턴. Ctrl 게이트가 켜지면
-	   (.tomboy-meeting-active) 호버된 행에서만 표시, 터치 기기는 전 행 표시. */
+	   (.tomboy-meeting-active) 호버된 행에서만 표시, 터치 기기는 전 행 표시.
+	   li 가 position:relative + padding-right 를 직접 가져야 한다 — send 게이트가
+	   꺼진 노트에서도 버튼이 행 기준으로 뜨고 본문을 덮지 않도록. */
+	.tomboy-editor :global(.tomboy-meeting-active li) {
+		position: relative;
+		padding-right: 5.4em;
+	}
 	.tomboy-editor :global(.tomboy-meeting-actions) {
 		position: absolute;
 		right: 0;
 		top: 0;
 		display: none;
 		gap: 4px;
+	}
+	/* 일정 노트에서 Ctrl은 보내기/스킵 게이트와 모임 게이트를 동시에 켠다.
+	   두 그룹 다 right:0 이면 정확히 포개지므로, 동시 활성일 때 모임 그룹을
+	   보내기/스킵 예약 폭(7.2em) 왼쪽으로 밀어 나란히 배치하고, li 의
+	   padding-right 를 두 그룹 폭만큼 넓혀 본문 텍스트를 덮지 않게 한다.
+	   (두 게이트 클래스는 같은 에디터 루트에 붙으므로 복합 선택자로 판별.) */
+	.tomboy-editor :global(.tomboy-send-active .tomboy-meeting-actions) {
+		right: 7.4em;
+	}
+	.tomboy-editor :global(.tomboy-send-active.tomboy-meeting-active li) {
+		padding-right: 12.8em;
 	}
 	.tomboy-editor :global(.tomboy-meeting-active li:hover > .tomboy-meeting-actions) {
 		display: flex;
